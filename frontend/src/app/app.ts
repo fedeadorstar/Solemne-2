@@ -1,18 +1,26 @@
-﻿import { HttpClient } from '@angular/common/http';
+﻿import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
+import { Proyecto, ProyectosService } from './proyectos.service';
 
 @Component({
   selector: 'app-root',
+  imports: [DatePipe],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App {
-  readonly estado = signal('Comprobando conexión…');
+  readonly proyectos = signal<Proyecto[] | null>(null);
+  readonly error = signal(false);
+  readonly estados = {
+    pendiente: 'Pendiente',
+    en_progreso: 'En progreso',
+    completado: 'Completado',
+  };
 
   constructor() {
-    inject(HttpClient).get<{ status: string }>('/api/health/', { timeout: 5000 }).subscribe({
-      next: ({ status }) => this.estado.set(status === 'ok' ? 'Servidor conectado' : 'Respuesta inesperada del servidor'),
-      error: () => this.estado.set('No se pudo conectar al servidor. Recarga la página para reintentar.'),
+    inject(ProyectosService).listar().subscribe({
+      next: (datos) => this.proyectos.set(datos),
+      error: () => this.error.set(true),
     });
   }
 }

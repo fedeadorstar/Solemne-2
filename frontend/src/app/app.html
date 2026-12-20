@@ -1,4 +1,48 @@
-﻿<main>
-  <h1>FreeWorks</h1>
-  <p role="status">{{ estado() }}</p>
+﻿<header>
+  <div class="marca">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+      <path fill="currentColor" d="M3 4h27l-4 7H3zm0 10h20l-4 7H3zm0 10h13l-4 6H3z"/>
+    </svg>
+    FreeWorks
+  </div>
+</header>
+<main>
+  <h1>Proyectos</h1>
+  @if (error()) {
+    <p class="mensaje" role="alert">No se pudieron cargar los proyectos. Recarga la página para reintentar.</p>
+  } @else if (proyectos(); as lista) {
+    @for (proyecto of lista; track proyecto.id) {
+      <article>
+        <div>
+          <h2>{{ proyecto.nombre }}</h2>
+          <p>{{ proyecto.descripcion || 'Sin descripción' }}</p>
+        </div>
+        <dl>
+          <div>
+            <dt>Estado</dt>
+            <dd [class]="proyecto.estado">{{ estados[proyecto.estado] }}</dd>
+          </div>
+          <div>
+            <dt>Prioridad</dt>
+            <dd>{{ proyecto.prioridad }}</dd>
+          </div>
+          <div>
+            <dt>Entrega</dt>
+            <dd><time [attr.datetime]="proyecto.fecha_entrega">{{ proyecto.fecha_entrega | date:'dd/MM/yyyy' }}</time></dd>
+          </div>
+        </dl>
+      </article>
+    } @empty {
+      <div class="mensaje" role="status">
+        <svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M5 36V12a4 4 0 0 1 4-4h10l5 6h15a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Z"/>
+          <path d="M5 20h38"/>
+        </svg>
+        <h2>Aún no hay proyectos</h2>
+        <p>Los proyectos aparecerán aquí cuando se registren.</p>
+      </div>
+    }
+  } @else {
+    <p class="mensaje" role="status">Cargando proyectos…</p>
+  }
 </main>
