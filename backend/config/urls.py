@@ -2,6 +2,8 @@
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from proyectos.views import ProyectoListCreateView
+
 
 @api_view(["GET"])
 def health(request):
@@ -10,4 +12,5 @@ def health(request):
 
 urlpatterns = [
     path("api/health/", health, name="health"),
+    path("api/proyectos/", ProyectoListCreateView.as_view(), name="proyectos"),
 ]
