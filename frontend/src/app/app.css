@@ -28,7 +28,7 @@ h1 {
   font-size: clamp(2rem, 5vw, 2.7rem);
   letter-spacing: -.045em;
 }
-article, .mensaje {
+article, .mensaje, form {
   background: #191d27;
   border: 1px solid #303645;
   border-radius: 16px;
@@ -62,7 +62,45 @@ dd { margin: .3rem 0 0; font-weight: 600; }
 dd::first-letter { text-transform: uppercase; }
 .pendiente { color: #ffd383; }
 .en_progreso { color: #92bcff; }
+fieldset {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 1rem;
+  border: 0;
+  padding: 0;
+  margin: 1rem 0 0;
+  min-width: 0;
+  color-scheme: dark;
+}
+label { min-width: 0; font-size: .9rem; }
+.descripcion { grid-column: span 2; }
+input, select, textarea, button {
+  box-sizing: border-box;
+  border: 1px solid #424b60;
+  border-radius: 8px;
+  padding: .7rem;
+  font: inherit;
+  color: inherit;
+  background: #101219;
+  width: 100%;
+  display: block;
+  margin-top: .4rem;
+}
+textarea { resize: vertical; }
+button {
+  align-self: end;
+  background: #63dfcc;
+  color: #101219;
+  font-weight: 700;
+  cursor: pointer;
+}
+button:disabled { opacity: .65; cursor: wait; }
+:focus-visible { outline: 2px solid #63dfcc; outline-offset: 2px; }
+small { display: block; color: #ffa79f; margin-top: .4rem; }
 @media (max-width: 780px) {
+  fieldset { grid-template-columns: 1fr; }
+  .descripcion { grid-column: auto; }
+  form { padding: 1rem; }
   article { grid-template-columns: 1fr; padding: 1rem; }
   dl { font-size: .9rem; }
 }

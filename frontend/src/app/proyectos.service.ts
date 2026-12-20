@@ -17,4 +17,8 @@ export class ProyectosService {
   listar() {
     return this.http.get<Proyecto[]>('/api/proyectos/', { timeout: 10000 });
   }
+
+  crear(datos: Omit<Proyecto, 'id' | 'estado'>) {
+    return this.http.post<Proyecto>('/api/proyectos/', datos, { timeout: 10000 });
+  }
 }

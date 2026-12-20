@@ -11,6 +11,47 @@
   @if (error()) {
     <p class="mensaje" role="alert">No se pudieron cargar los proyectos. Recarga la página para reintentar.</p>
   } @else if (proyectos(); as lista) {
+    <form [formGroup]="formulario" (ngSubmit)="guardar()">
+      <h2>Nuevo proyecto</h2>
+      <fieldset [disabled]="guardando()">
+        <label>
+          Nombre
+          <input formControlName="nombre" required maxlength="200" />
+          @if (campos.nombre.touched && campos.nombre.invalid) {
+            <small role="alert">{{ campos.nombre.getError('servidor') || 'Escribe un nombre.' }}</small>
+          }
+        </label>
+        <label>
+          Prioridad
+          <select formControlName="prioridad">
+            <option value="baja">Baja</option>
+            <option value="media">Media</option>
+            <option value="alta">Alta</option>
+          </select>
+          @if (campos.prioridad.invalid) {
+            <small role="alert">{{ campos.prioridad.getError('servidor') }}</small>
+          }
+        </label>
+        <label>
+          Fecha de entrega
+          <input type="date" formControlName="fecha_entrega" required />
+          @if (campos.fecha_entrega.touched && campos.fecha_entrega.invalid) {
+            <small role="alert">{{ campos.fecha_entrega.getError('servidor') || 'Elige una fecha válida.' }}</small>
+          }
+        </label>
+        <label class="descripcion">
+          Descripción (opcional)
+          <textarea formControlName="descripcion" rows="2"></textarea>
+          @if (campos.descripcion.invalid) {
+            <small role="alert">{{ campos.descripcion.getError('servidor') }}</small>
+          }
+        </label>
+        <button type="submit" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+      </fieldset>
+      @if (errorGuardar()) {
+        <small role="alert">No se pudo guardar el proyecto. Inténtalo de nuevo.</small>
+      }
+    </form>
     @for (proyecto of lista; track proyecto.id) {
       <article>
         <div>
