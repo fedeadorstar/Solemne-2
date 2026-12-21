@@ -12,11 +12,11 @@
     <p class="mensaje" role="alert">No se pudieron cargar los proyectos. Recarga la página para reintentar.</p>
   } @else if (proyectos(); as lista) {
     <form [formGroup]="formulario" (ngSubmit)="guardar()">
-      <h2>Nuevo proyecto</h2>
+      <h2>{{ idEdicion() === null ? 'Nuevo proyecto' : 'Editar proyecto' }}</h2>
       <fieldset [disabled]="guardando()">
         <label>
           Nombre
-          <input formControlName="nombre" required maxlength="200" />
+          <input #nombre formControlName="nombre" required maxlength="200" />
           @if (campos.nombre.touched && campos.nombre.invalid) {
             <small role="alert">{{ campos.nombre.getError('servidor') || 'Escribe un nombre.' }}</small>
           }
@@ -46,7 +46,14 @@
             <small role="alert">{{ campos.descripcion.getError('servidor') }}</small>
           }
         </label>
-        <button type="submit" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar' }}</button>
+        <div class="acciones">
+          <button type="submit" [disabled]="guardando()">
+            {{ guardando() ? 'Guardando…' : idEdicion() === null ? 'Guardar' : 'Guardar cambios' }}
+          </button>
+          @if (idEdicion() !== null) {
+            <button type="button" (click)="nuevoProyecto()">Cancelar</button>
+          }
+        </div>
       </fieldset>
       @if (errorGuardar()) {
         <small role="alert">No se pudo guardar el proyecto. Inténtalo de nuevo.</small>
@@ -72,6 +79,7 @@
             <dd><time [attr.datetime]="proyecto.fecha_entrega">{{ proyecto.fecha_entrega | date:'dd/MM/yyyy' }}</time></dd>
           </div>
         </dl>
+        <button type="button" [disabled]="guardando()" (click)="editar(proyecto); nombre.focus()">Editar</button>
       </article>
     } @empty {
       <div class="mensaje" role="status">

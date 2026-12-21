@@ -20,6 +20,7 @@ export class App {
     fecha_entrega: ['', Validators.required],
   });
   readonly campos = this.formulario.controls;
+  readonly idEdicion = signal<number | null>(null);
   readonly guardando = signal(false);
   readonly errorGuardar = signal(false);
   readonly proyectos = signal<Proyecto[] | null>(null);
@@ -37,6 +38,18 @@ export class App {
     });
   }
 
+  editar(proyecto: Proyecto) {
+    this.idEdicion.set(proyecto.id);
+    this.errorGuardar.set(false);
+    this.formulario.reset(proyecto);
+  }
+
+  nuevoProyecto() {
+    this.idEdicion.set(null);
+    this.errorGuardar.set(false);
+    this.formulario.reset();
+  }
+
   guardar() {
     if (this.guardando()) return;
     this.errorGuardar.set(false);
@@ -46,12 +59,16 @@ export class App {
     const datos = this.formulario.getRawValue();
     datos.nombre = datos.nombre.trim();
     this.guardando.set(true);
-    this.servicio.crear(datos).pipe(
+    const id = this.idEdicion();
+    const solicitud = id === null ? this.servicio.crear(datos) : this.servicio.editar(id, datos);
+    solicitud.pipe(
       finalize(() => this.guardando.set(false)),
     ).subscribe({
       next: (proyecto) => {
-        this.proyectos.update(lista => [...(lista ?? []), proyecto]);
-        this.formulario.reset();
+        this.proyectos.update(lista => id === null
+          ? [...(lista ?? []), proyecto]
+          : lista!.map(actual => actual.id === id ? proyecto : actual));
+        this.nuevoProyecto();
       },
       error: ({ error }) => {
         for (const [campo, control] of Object.entries(this.campos)) {

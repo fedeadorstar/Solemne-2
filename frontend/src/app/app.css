@@ -45,7 +45,7 @@ p, dt { color: #afb8cb; }
 p { margin: .5rem 0 0; line-height: 1.5; }
 article {
   display: grid;
-  grid-template-columns: 1fr 45%;
+  grid-template-columns: 1fr 45% auto;
   align-items: center;
   gap: 1.5rem;
   overflow-wrap: anywhere;
@@ -94,6 +94,9 @@ button {
   font-weight: 700;
   cursor: pointer;
 }
+.acciones { align-self: end; }
+button[type="button"] { background: transparent; color: #63dfcc; }
+article button { align-self: center; margin: 0; }
 button:disabled { opacity: .65; cursor: wait; }
 :focus-visible { outline: 2px solid #63dfcc; outline-offset: 2px; }
 small { display: block; color: #ffa79f; margin-top: .4rem; }

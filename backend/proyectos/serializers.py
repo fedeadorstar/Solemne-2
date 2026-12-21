@@ -17,3 +17,8 @@ class ProyectoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Proyecto
         fields = ("id", "nombre", "descripcion", "estado", "prioridad", "fecha_entrega")
+
+
+class ProyectoEdicionSerializer(ProyectoSerializer):
+    class Meta(ProyectoSerializer.Meta):
+        read_only_fields = ("id", "estado")

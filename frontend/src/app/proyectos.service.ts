@@ -10,6 +10,8 @@ export interface Proyecto {
   fecha_entrega: string;
 }
 
+type DatosProyecto = Omit<Proyecto, 'id' | 'estado'>;
+
 @Injectable({ providedIn: 'root' })
 export class ProyectosService {
   private readonly http = inject(HttpClient);
@@ -18,7 +20,11 @@ export class ProyectosService {
     return this.http.get<Proyecto[]>('/api/proyectos/', { timeout: 10000 });
   }
 
-  crear(datos: Omit<Proyecto, 'id' | 'estado'>) {
+  crear(datos: DatosProyecto) {
     return this.http.post<Proyecto>('/api/proyectos/', datos, { timeout: 10000 });
+  }
+
+  editar(id: number, datos: DatosProyecto) {
+    return this.http.patch<Proyecto>(`/api/proyectos/${id}/`, datos, { timeout: 10000 });
   }
 }

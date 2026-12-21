@@ -1,4 +1,4 @@
-﻿import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
@@ -61,6 +61,65 @@ describe('Proyectos', () => {
     expect(app.formulario.getRawValue()).toEqual({
       nombre: '', descripcion: '', prioridad: 'media', fecha_entrega: '',
     });
+    http.verify();
+  });
+
+  const datosEdicion = {
+    nombre: 'Web', descripcion: 'Inicio', prioridad: 'alta', fecha_entrega: '2027-01-15',
+  } as const;
+  const proyecto = { ...datosEdicion, id: 4, estado: 'en_progreso' };
+
+  it('precarga y permite cancelar sin modificar el proyecto', () => {
+    const { fixture, request } = iniciar();
+    request.flush([proyecto]);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    const pagina = fixture.nativeElement;
+    pagina.querySelector('article button').click();
+    fixture.detectChanges();
+    expect(app.formulario.getRawValue()).toEqual(datosEdicion);
+    expect(pagina.textContent).toContain('Editar proyecto');
+    app.campos.nombre.setValue('Borrador');
+    pagina.querySelector('form button[type="button"]').click();
+    fixture.detectChanges();
+    expect(pagina.textContent).toContain('Nuevo proyecto');
+    expect(app.campos.nombre.value).toBe('');
+    expect(app.proyectos()?.[0].nombre).toBe('Web');
+    TestBed.inject(HttpTestingController).verify();
+  });
+
+  it('reintenta la edición, reemplaza solo el seleccionado y permite crear', () => {
+    const { fixture, request } = iniciar();
+    const otro = { ...proyecto, id: 5, nombre: 'Otro' };
+    request.flush([proyecto, otro]);
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    fixture.nativeElement.querySelector('article button').click();
+    fixture.detectChanges();
+    const guardar = fixture.nativeElement.querySelector('button[type="submit"]');
+    expect(guardar.textContent).toContain('Guardar cambios');
+    app.campos.nombre.setValue('Portal');
+    guardar.click();
+    app.guardar();
+    const patch = { method: 'PATCH', url: '/api/proyectos/4/' };
+    const intento = http.expectOne(patch);
+    const cambios = { ...datosEdicion, nombre: 'Portal' };
+    expect(intento.request.body).toEqual(cambios);
+    intento.flush(null, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No se pudo guardar');
+    expect(app.formulario.getRawValue()).toEqual(cambios);
+    guardar.click();
+    const actualizado = { ...proyecto, ...cambios };
+    http.expectOne(patch).flush(actualizado);
+    expect(app.proyectos()).toEqual([actualizado, otro]);
+    expect(app.campos.nombre.value).toBe('');
+    app.formulario.setValue(datosEdicion);
+    app.guardar();
+    const nuevo = { ...datosEdicion, id: 6, estado: 'pendiente' };
+    http.expectOne({ method: 'POST', url: '/api/proyectos/' }).flush(nuevo);
+    expect(app.proyectos()).toEqual([actualizado, otro, nuevo]);
     http.verify();
   });
 
