@@ -1,4 +1,4 @@
-﻿import { DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -25,6 +25,13 @@ export class App {
   readonly errorGuardar = signal(false);
   readonly proyectos = signal<Proyecto[] | null>(null);
   readonly error = signal(false);
+  readonly estadosGuardando = signal<ReadonlySet<number>>(new Set());
+  readonly erroresEstado = signal<Partial<Record<number, string>>>({});
+  readonly accionesEstado = {
+    pendiente: { etiqueta: 'Iniciar', siguiente: 'en_progreso' },
+    en_progreso: { etiqueta: 'Completar', siguiente: 'completado' },
+    completado: { etiqueta: 'Reabrir', siguiente: 'en_progreso' },
+  } as const;
   readonly estados = {
     pendiente: 'Pendiente',
     en_progreso: 'En progreso',
@@ -36,6 +43,30 @@ export class App {
       next: (datos) => this.proyectos.set(datos),
       error: () => this.error.set(true),
     });
+  }
+
+  cambiarEstado(proyecto: Proyecto) {
+    const { id, estado } = proyecto;
+    if (this.estadosGuardando().has(id)) return;
+    this.erroresEstado.update((errores) => ({ ...errores, [id]: undefined }));
+    this.estadosGuardando.update((ids) => new Set([...ids, id]));
+    this.servicio.cambiarEstado(id, this.accionesEstado[estado].siguiente)
+      .pipe(finalize(() => this.estadosGuardando.update((ids) => {
+        const pendientes = new Set(ids);
+        pendientes.delete(id);
+        return pendientes;
+      })))
+      .subscribe({
+        next: (actualizado) => this.proyectos.update((lista) => lista?.map((actual) =>
+          actual.id === id ? { ...actual, estado: actualizado.estado } : actual) ?? null),
+        error: ({ error }) => {
+          const mensaje = error?.estado?.[0];
+          this.erroresEstado.update((errores) => ({
+            ...errores,
+            [id]: typeof mensaje === 'string' ? mensaje : 'No se pudo cambiar el estado.',
+          }));
+        },
+      });
   }
 
   editar(proyecto: Proyecto) {
@@ -67,7 +98,7 @@ export class App {
       next: (proyecto) => {
         this.proyectos.update(lista => id === null
           ? [...(lista ?? []), proyecto]
-          : lista!.map(actual => actual.id === id ? proyecto : actual));
+          : lista!.map(actual => actual.id === id ? { ...proyecto, estado: actual.estado } : actual));
         this.nuevoProyecto();
       },
       error: ({ error }) => {

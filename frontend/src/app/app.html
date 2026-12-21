@@ -1,4 +1,4 @@
-﻿<header>
+<header>
   <div class="marca">
     <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
       <path fill="currentColor" d="M3 4h27l-4 7H3zm0 10h20l-4 7H3zm0 10h13l-4 6H3z"/>
@@ -79,7 +79,15 @@
             <dd><time [attr.datetime]="proyecto.fecha_entrega">{{ proyecto.fecha_entrega | date:'dd/MM/yyyy' }}</time></dd>
           </div>
         </dl>
-        <button type="button" [disabled]="guardando()" (click)="editar(proyecto); nombre.focus()">Editar</button>
+        <div class="acciones-proyecto">
+          <button type="button" [disabled]="guardando()" (click)="editar(proyecto); nombre.focus()">Editar</button>
+          <button type="button" [disabled]="estadosGuardando().has(proyecto.id)" (click)="cambiarEstado(proyecto)">
+            {{ accionesEstado[proyecto.estado].etiqueta }}
+          </button>
+          @if (erroresEstado()[proyecto.id]; as mensaje) {
+            <small role="alert">{{ mensaje }}</small>
+          }
+        </div>
       </article>
     } @empty {
       <div class="mensaje" role="status">

@@ -1,8 +1,8 @@
-﻿from django.urls import path
+from django.urls import path
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from proyectos.views import ProyectoEdicionView, ProyectoListCreateView
+from proyectos.views import ProyectoEdicionView, ProyectoEstadoView, ProyectoListCreateView
 
 
 @api_view(["GET"])
@@ -14,4 +14,5 @@ urlpatterns = [
     path("api/health/", health, name="health"),
     path("api/proyectos/", ProyectoListCreateView.as_view(), name="proyectos"),
     path("api/proyectos/<int:pk>/", ProyectoEdicionView.as_view(), name="editar-proyecto"),
+    path("api/proyectos/<int:pk>/estado/", ProyectoEstadoView.as_view(), name="estado-proyecto"),
 ]

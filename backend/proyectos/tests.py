@@ -80,3 +80,37 @@ class ProyectoAPITests(APITestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(respuesta.json()["nombre"], "Web")
         self.assertEqual(respuesta.json()["descripcion"], "Inicio")
+
+
+class ProyectoEstadoAPITests(APITestCase):
+    def setUp(self):
+        self.datos = {
+            "nombre": "Sitio",
+            "descripcion": "Portafolio",
+            "prioridad": "alta",
+            "fecha_entrega": "2027-01-15",
+        }
+        self.proyecto = Proyecto.objects.create(**self.datos)
+        self.url = reverse("estado-proyecto", args=[self.proyecto.pk])
+
+    def test_transiciones_persisten_y_conservan_los_demas_campos(self):
+        for estado in ("en_progreso", "completado", "en_progreso"):
+            with self.subTest(estado=estado):
+                respuesta = self.client.patch(self.url, {"estado": estado}, format="json")
+                self.assertEqual(respuesta.status_code, 200)
+                esperado = {"id": self.proyecto.pk, "estado": estado, **self.datos}
+                self.assertEqual(respuesta.json(), esperado)
+                self.assertEqual(self.client.get(reverse("proyectos")).json(), [esperado])
+
+    def test_rechaza_transicion_invalida_y_estado_ausente_o_desconocido(self):
+        for payload in ({}, {"estado": "desconocido"}, {"estado": "completado"}, {"estado": "pendiente"}):
+            with self.subTest(payload=payload):
+                respuesta = self.client.patch(self.url, payload, format="json")
+                self.assertEqual(respuesta.status_code, 400)
+                self.assertTrue(respuesta.json()["estado"])
+        self.proyecto.refresh_from_db()
+        self.assertEqual(self.proyecto.estado, "pendiente")
+
+    def test_proyecto_inexistente(self):
+        url = reverse("estado-proyecto", args=[self.proyecto.pk + 1])
+        self.assertEqual(self.client.patch(url, {"estado": "en_progreso"}, format="json").status_code, 404)

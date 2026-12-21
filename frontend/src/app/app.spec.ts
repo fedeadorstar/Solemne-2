@@ -142,4 +142,45 @@ describe('Proyectos', () => {
       expect(texto).toContain(valor);
     }
   });
+
+  it('permite iniciar, completar y reabrir un proyecto desde el listado', () => {
+    const { fixture, request } = iniciar();
+    request.flush([{ ...proyecto, estado: 'pendiente' }]);
+    const http = TestBed.inject(HttpTestingController);
+    const patch = { method: 'PATCH', url: '/api/proyectos/4/estado/' };
+    for (const [etiqueta, estado] of [
+      ['Iniciar', 'en_progreso'], ['Completar', 'completado'], ['Reabrir', 'en_progreso'],
+    ]) {
+      fixture.detectChanges();
+      const boton: HTMLButtonElement = fixture.nativeElement.querySelector('article .acciones-proyecto button:last-of-type');
+      expect(boton.textContent?.trim()).toBe(etiqueta);
+      boton.click();
+      fixture.detectChanges();
+      expect(boton.disabled).toBe(true);
+      const cambio = http.expectOne(patch);
+      expect(cambio.request.body).toEqual({ estado });
+      cambio.flush({ ...proyecto, estado });
+      expect(fixture.componentInstance.proyectos()).toEqual([{ ...proyecto, estado }]);
+    }
+    http.verify();
+  });
+
+  it('conserva el estado y muestra el error junto al proyecto', () => {
+    const { fixture, request } = iniciar();
+    request.flush([proyecto]);
+    fixture.detectChanges();
+    const tarjeta: HTMLElement = fixture.nativeElement.querySelector('article');
+    const boton = tarjeta.querySelector<HTMLButtonElement>('.acciones-proyecto button:last-of-type')!;
+    boton.click();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne({ method: 'PATCH', url: '/api/proyectos/4/estado/' }).flush(
+      { estado: ['Esta transición de estado no está permitida.'] },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    fixture.detectChanges();
+    expect(tarjeta.querySelector('[role="alert"]')?.textContent).toContain('no está permitida');
+    expect(tarjeta.textContent).toContain('En progreso');
+    expect(boton.disabled).toBe(false);
+    http.verify();
+  });
 });

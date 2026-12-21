@@ -24,6 +24,11 @@ export class ProyectosService {
     return this.http.post<Proyecto>('/api/proyectos/', datos, { timeout: 10000 });
   }
 
+  cambiarEstado(id: number, estado: Proyecto['estado']) {
+    const url = '/api/proyectos/' + id + '/estado/';
+    return this.http.patch<Proyecto>(url, { estado }, { timeout: 10000 });
+  }
+
   editar(id: number, datos: DatosProyecto) {
     return this.http.patch<Proyecto>(`/api/proyectos/${id}/`, datos, { timeout: 10000 });
   }

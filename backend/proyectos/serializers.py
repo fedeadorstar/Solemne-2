@@ -22,3 +22,21 @@ class ProyectoSerializer(serializers.ModelSerializer):
 class ProyectoEdicionSerializer(ProyectoSerializer):
     class Meta(ProyectoSerializer.Meta):
         read_only_fields = ("id", "estado")
+
+    def update(self, instance, validated_data):
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        if validated_data:
+            instance.save(update_fields=validated_data.keys())
+        return instance
+
+
+class ProyectoEstadoSerializer(serializers.Serializer):
+    estado = serializers.ChoiceField(
+        choices=Proyecto.Estado.choices,
+        error_messages={
+            "required": "Indica el estado.",
+            "null": "Indica el estado.",
+            "invalid_choice": "El estado indicado no es válido.",
+        },
+    )
