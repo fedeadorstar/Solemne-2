@@ -11,6 +11,7 @@
   @if (error()) {
     <p class="mensaje" role="alert">No se pudieron cargar los proyectos. Recarga la página para reintentar.</p>
   } @else if (proyectos(); as lista) {
+    <app-resumen-proyectos [proyectos]="lista" />
     <form [formGroup]="formulario" (ngSubmit)="guardar()">
       <h2>{{ idEdicion() === null ? 'Nuevo proyecto' : 'Editar proyecto' }}</h2>
       <fieldset [disabled]="guardando()">

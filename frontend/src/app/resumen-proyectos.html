@@ -1,0 +1,14 @@
+@let datos = resumen();
+<section aria-label="Resumen de proyectos">
+  <h2>Resumen general</h2>
+  <dl>
+    <div><dt>Total</dt><dd>{{ datos.total }}</dd></div>
+    <div><dt>Pendientes</dt><dd class="pendiente">{{ datos.pendiente }}</dd></div>
+    <div><dt>En progreso</dt><dd class="en_progreso">{{ datos.en_progreso }}</dd></div>
+    <div><dt>Completados</dt><dd class="completado">{{ datos.completado }}</dd></div>
+  </dl>
+  <label>Avance
+    <progress max="100" [value]="datos.avance"></progress>
+    <strong>{{ datos.avance }} %</strong>
+  </label>
+</section>

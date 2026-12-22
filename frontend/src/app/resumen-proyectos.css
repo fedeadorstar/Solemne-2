@@ -1,0 +1,29 @@
+section {
+  background: #191d27;
+  border: 1px solid #303645;
+  border-radius: 16px;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  margin-bottom: 1rem;
+}
+h2 { margin: 0; font-size: 1.2rem; }
+dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+dt, label { color: #afb8cb; font-size: .875rem; }
+dd { margin: .2rem 0 0; font-size: 1.6rem; font-weight: 600; }
+.pendiente { color: #ffd383; }
+.en_progreso { color: #92bcff; }
+.completado, strong { color: #63dfcc; }
+label { display: flex; gap: .75rem; align-items: center; }
+progress {
+  flex: 1;
+  min-width: 0;
+  height: .75rem;
+  accent-color: #63dfcc;
+  color-scheme: dark;
+}
+@media (max-width: 600px) {
+  dl { grid-template-columns: repeat(2, 1fr); }
+}

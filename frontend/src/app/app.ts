@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { Proyecto, ProyectosService } from './proyectos.service';
+import { ResumenProyectos } from './resumen-proyectos';
 
 const filtrosIniciales = { busqueda: '', estado: '', prioridad: '', desde: '', hasta: '' };
 
@@ -15,7 +16,7 @@ function diaCalendario(anio: number, mes: number, dia: number) {
 
 @Component({
   selector: 'app-root',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule, ResumenProyectos],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

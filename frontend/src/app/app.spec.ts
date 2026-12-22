@@ -70,6 +70,68 @@ describe('Proyectos', () => {
   } as const;
   const proyecto = { ...datosEdicion, id: 4, estado: 'en_progreso' };
 
+  function verificarResumen(pagina: HTMLElement, cifras: number[], avance: number) {
+    const resumen = pagina.querySelector('app-resumen-proyectos')!;
+    expect(resumen.textContent).toContain('Resumen general');
+    expect(Array.from(resumen.querySelectorAll('dd'), el => Number(el.textContent))).toEqual(cifras);
+    expect(resumen.querySelector('progress')?.value).toBe(avance);
+    expect(resumen.textContent).toContain(avance + ' %');
+  }
+
+  it('oculta el resumen durante la carga y si falla la consulta', () => {
+    const { fixture, request } = iniciar();
+    expect(fixture.nativeElement.querySelector('app-resumen-proyectos')).toBeNull();
+    request.flush({}, { status: 500, statusText: 'Error' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-resumen-proyectos')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No se pudieron cargar');
+  });
+
+  it('muestra ceros hasta que se confirma la creación', () => {
+    const { fixture, request } = iniciar();
+    request.flush([]);
+    fixture.detectChanges();
+    verificarResumen(fixture.nativeElement, [0, 0, 0, 0], 0);
+    fixture.componentInstance.formulario.setValue(datosEdicion);
+    fixture.componentInstance.guardar();
+    fixture.detectChanges();
+    verificarResumen(fixture.nativeElement, [0, 0, 0, 0], 0);
+    TestBed.inject(HttpTestingController).expectOne('/api/proyectos/')
+      .flush({ ...proyecto, estado: 'pendiente' });
+    fixture.detectChanges();
+    verificarResumen(fixture.nativeElement, [1, 1, 0, 0], 0);
+  });
+
+  it('mantiene el resumen general al filtrar y recalcula al confirmar cada cambio', () => {
+    const { fixture, request } = iniciar();
+    const pagina = fixture.nativeElement;
+    const app = fixture.componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    request.flush([proyecto, { ...proyecto, id: 5, estado: 'pendiente' },
+      { ...proyecto, id: 6, nombre: 'Otro', estado: 'completado' }]);
+    fixture.detectChanges();
+    verificarResumen(pagina, [3, 1, 1, 1], 33);
+    app.actualizarFiltro('busqueda', 'web');
+    app.actualizarFiltro('estado', 'en_progreso');
+    fixture.detectChanges();
+    expect(pagina.querySelectorAll('article')).toHaveLength(1);
+    verificarResumen(pagina, [3, 1, 1, 1], 33);
+    app.cambiarEstado(app.proyectos()![0]);
+    fixture.detectChanges();
+    verificarResumen(pagina, [3, 1, 1, 1], 33);
+    const url = '/api/proyectos/4/estado/';
+    http.expectOne(url).flush({ ...proyecto, estado: 'completado' });
+    fixture.detectChanges();
+    verificarResumen(pagina, [3, 1, 0, 2], 67);
+    app.cambiarEstado(app.proyectos()![0]);
+    fixture.detectChanges();
+    verificarResumen(pagina, [3, 1, 0, 2], 67);
+    http.expectOne(url).flush(proyecto);
+    fixture.detectChanges();
+    verificarResumen(pagina, [3, 1, 1, 1], 33);
+    http.verify();
+  });
+
   it('precarga y permite cancelar sin modificar el proyecto', () => {
     const { fixture, request } = iniciar();
     request.flush([proyecto]);
