@@ -112,7 +112,12 @@
           </div>
           <div>
             <dt>Entrega</dt>
-            <dd><time [attr.datetime]="proyecto.fecha_entrega">{{ proyecto.fecha_entrega | date:'dd/MM/yyyy' }}</time></dd>
+            <dd>
+              <time [attr.datetime]="proyecto.fecha_entrega">{{ proyecto.fecha_entrega | date:'dd/MM/yyyy' }}</time>
+              @if (avisoEntrega(proyecto); as aviso) {
+                <span class="aviso-entrega" [class.aviso-vencido]="aviso.vencido">{{ aviso.texto }}</span>
+              }
+            </dd>
           </div>
         </dl>
         <div class="acciones-proyecto">

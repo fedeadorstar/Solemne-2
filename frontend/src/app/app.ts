@@ -6,6 +6,13 @@ import { Proyecto, ProyectosService } from './proyectos.service';
 
 const filtrosIniciales = { busqueda: '', estado: '', prioridad: '', desde: '', hasta: '' };
 
+function diaCalendario(anio: number, mes: number, dia: number) {
+  // Se numeran fechas de calendario para que los cambios de hora local no alteren la diferencia.
+  const fecha = new Date(0);
+  fecha.setUTCFullYear(anio, mes - 1, dia);
+  return fecha.getTime() / 86_400_000;
+}
+
 @Component({
   selector: 'app-root',
   imports: [DatePipe, ReactiveFormsModule],
@@ -72,6 +79,22 @@ export class App {
 
   limpiarFiltros() {
     this.filtros.set(filtrosIniciales);
+  }
+
+  avisoEntrega(proyecto: Proyecto) {
+    if (proyecto.estado === 'completado') return null;
+
+    const hoy = new Date();
+    const [anio, mes, dia] = proyecto.fecha_entrega.split('-').map(Number);
+    const dias = diaCalendario(anio, mes, dia)
+      - diaCalendario(hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate());
+
+    if (dias < 0) return { texto: 'Vencido', vencido: true };
+    if (dias === 0) return { texto: 'Vence hoy', vencido: false };
+    if (dias <= 7) {
+      return { texto: dias === 1 ? 'Vence en 1 día' : 'Vence en ' + dias + ' días', vencido: false };
+    }
+    return null;
   }
 
   cambiarEstado(proyecto: Proyecto) {

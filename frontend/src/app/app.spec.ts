@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { App } from './app';
 
 describe('Proyectos', () => {
@@ -248,5 +249,59 @@ describe('Proyectos', () => {
     expect(nombres()).toEqual(['Inventario']);
     expect(pagina.querySelector<HTMLSelectElement>('.filtros-proyectos select')?.value).toBe('pendiente');
     http.verify();
+  });
+
+  it('avisa desde ayer hasta siete días y excluye completados', () => {
+    vi.setSystemTime(new Date(2027, 0, 15, 23, 30));
+    try {
+      const { fixture, request } = iniciar();
+      request.flush([
+        ['2027-01-14', 'pendiente'],
+        ['2027-01-15', 'en_progreso'],
+        ['2027-01-16', 'pendiente'],
+        ['2027-01-22', 'pendiente'],
+        ['2027-01-23', 'pendiente'],
+        ['2027-01-14', 'completado'],
+      ].map(([fecha_entrega, estado], id) => ({ ...proyecto, id, fecha_entrega, estado })));
+      fixture.detectChanges();
+      const articulos = fixture.nativeElement.querySelectorAll('article');
+      const avisos = Array.from(articulos as NodeListOf<HTMLElement>,
+        (articulo) => articulo.querySelector('.aviso-entrega')?.textContent?.trim() ?? null);
+      expect(avisos).toEqual(['Vencido', 'Vence hoy', 'Vence en 1 día', 'Vence en 7 días', null, null]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('actualiza el aviso al completar, reabrir y editar con una búsqueda activa', () => {
+    vi.setSystemTime(new Date(2027, 0, 15, 23, 30));
+    try {
+      const { fixture, request } = iniciar();
+      request.flush([proyecto]);
+      const app = fixture.componentInstance;
+      const http = TestBed.inject(HttpTestingController);
+      app.actualizarFiltro('busqueda', 'web');
+      const aviso = () => fixture.nativeElement.querySelector('.aviso-entrega')?.textContent?.trim();
+      const url = '/api/proyectos/4/estado/';
+      fixture.detectChanges();
+      expect(aviso()).toBe('Vence hoy');
+      for (const [estado, mensaje] of [['completado', undefined], ['en_progreso', 'Vence hoy']]) {
+        fixture.nativeElement.querySelector('article .acciones-proyecto button:last-of-type').click();
+        http.expectOne({ method: 'PATCH', url }).flush({ ...proyecto, estado });
+        fixture.detectChanges();
+        expect(aviso()).toBe(mensaje);
+      }
+      fixture.nativeElement.querySelector('article button').click();
+      app.campos.fecha_entrega.setValue('2027-01-23');
+      app.guardar();
+      http.expectOne({ method: 'PATCH', url: '/api/proyectos/4/' })
+        .flush({ ...proyecto, fecha_entrega: '2027-01-23' });
+      fixture.detectChanges();
+      expect(aviso()).toBeUndefined();
+      expect(app.filtros().busqueda).toBe('web');
+      http.verify();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

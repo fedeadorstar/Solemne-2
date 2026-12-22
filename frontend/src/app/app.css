@@ -61,6 +61,17 @@ dt { font-size: .8rem; }
 dd { margin: .3rem 0 0; font-weight: 600; }
 dd::first-letter { text-transform: uppercase; }
 .pendiente { color: #ffd383; }
+.aviso-entrega {
+  display: block;
+  width: fit-content;
+  margin-top: .25rem;
+  padding: .15rem .4rem;
+  border-radius: 4px;
+  background: #392c19;
+  color: #ffd383;
+  font-size: .75rem;
+}
+.aviso-vencido { background: #422529; color: #ffa79f; }
 .en_progreso { color: #92bcff; }
 fieldset {
   display: grid;
