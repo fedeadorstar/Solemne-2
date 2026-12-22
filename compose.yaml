@@ -1,0 +1,23 @@
+services:
+  backend:
+    build: ./backend
+    environment:
+      SQLITE_PATH: /data/db.sqlite3
+    volumes:
+      - sqlite:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/proyectos/', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:4200:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  sqlite:
