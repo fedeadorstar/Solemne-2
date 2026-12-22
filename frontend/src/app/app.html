@@ -59,7 +59,43 @@
         <small role="alert">No se pudo guardar el proyecto. Inténtalo de nuevo.</small>
       }
     </form>
-    @for (proyecto of lista; track proyecto.id) {
+    <section class="filtros-proyectos" aria-label="Filtros de proyectos">
+      <fieldset>
+        <label>Buscar
+          <input #busqueda type="search" [value]="filtros().busqueda"
+            (input)="actualizarFiltro('busqueda', busqueda.value)" placeholder="Nombre o descripción" />
+        </label>
+        <label>Estado
+          <select #estado [value]="filtros().estado" (change)="actualizarFiltro('estado', estado.value)">
+            <option value="">Todos</option>
+            <option value="pendiente">Pendiente</option>
+            <option value="en_progreso">En progreso</option>
+            <option value="completado">Completado</option>
+          </select>
+        </label>
+        <label>Prioridad
+          <select #prioridad [value]="filtros().prioridad" (change)="actualizarFiltro('prioridad', prioridad.value)">
+            <option value="">Todas</option>
+            <option value="baja">Baja</option>
+            <option value="media">Media</option>
+            <option value="alta">Alta</option>
+          </select>
+        </label>
+        <label>Desde
+          <input #desde type="date" [value]="filtros().desde" (input)="actualizarFiltro('desde', desde.value)"
+            [attr.aria-invalid]="rangoInvalido()" [attr.aria-describedby]="rangoInvalido() ? 'error-fechas' : null" />
+        </label>
+        <label>Hasta
+          <input #hasta type="date" [value]="filtros().hasta" (input)="actualizarFiltro('hasta', hasta.value)"
+            [attr.aria-invalid]="rangoInvalido()" [attr.aria-describedby]="rangoInvalido() ? 'error-fechas' : null" />
+        </label>
+        <button type="button" (click)="limpiarFiltros()">Limpiar filtros</button>
+        @if (rangoInvalido()) {
+          <small id="error-fechas" role="alert">Desde debe ser anterior o igual a Hasta.</small>
+        }
+      </fieldset>
+    </section>
+    @for (proyecto of proyectosFiltrados(); track proyecto.id) {
       <article>
         <div>
           <h2>{{ proyecto.nombre }}</h2>
@@ -90,14 +126,18 @@
         </div>
       </article>
     } @empty {
-      <div class="mensaje" role="status">
-        <svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M5 36V12a4 4 0 0 1 4-4h10l5 6h15a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Z"/>
-          <path d="M5 20h38"/>
-        </svg>
-        <h2>Aún no hay proyectos</h2>
-        <p>Los proyectos aparecerán aquí cuando se registren.</p>
-      </div>
+      @if (lista.length) {
+        <p class="mensaje" role="status">No hay proyectos que coincidan con los filtros</p>
+      } @else {
+        <div class="mensaje" role="status">
+          <svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 36V12a4 4 0 0 1 4-4h10l5 6h15a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Z"/>
+            <path d="M5 20h38"/>
+          </svg>
+          <h2>Aún no hay proyectos</h2>
+          <p>Los proyectos aparecerán aquí cuando se registren.</p>
+        </div>
+      }
     }
   } @else {
     <p class="mensaje" role="status">Cargando proyectos…</p>

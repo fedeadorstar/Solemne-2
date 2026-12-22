@@ -183,4 +183,70 @@ describe('Proyectos', () => {
     expect(boton.disabled).toBe(false);
     http.verify();
   });
+
+  const proyectosParaFiltrar = [
+    { ...proyecto, id: 1, nombre: 'Portal Norte', descripcion: 'Primera fase', estado: 'pendiente', fecha_entrega: '2027-01-10' },
+    { ...proyecto, id: 2, nombre: 'Catálogo', descripcion: 'Portal de ventas', estado: 'en_progreso', fecha_entrega: '2027-01-20' },
+    { ...proyecto, id: 3, nombre: 'Inventario', descripcion: 'Interno', estado: 'pendiente', prioridad: 'baja', fecha_entrega: '2027-02-01' },
+  ];
+
+  function iniciarFiltros() {
+    const { fixture, request } = iniciar();
+    request.flush(proyectosParaFiltrar);
+    fixture.detectChanges();
+    const pagina: HTMLElement = fixture.nativeElement;
+    const controles = pagina.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+      '.filtros-proyectos input, .filtros-proyectos select',
+    );
+    const cambiar = (indice: number, valor: string) => {
+      const control = controles[indice];
+      control.value = valor;
+      control.dispatchEvent(new Event(control.tagName === 'SELECT' ? 'change' : 'input'));
+      fixture.detectChanges();
+    };
+    const nombres = () => Array.from(pagina.querySelectorAll('article h2'), (el) => el.textContent);
+    return { fixture, pagina, cambiar, nombres };
+  }
+
+  it('busca en nombre o descripción y combina estado y prioridad', () => {
+    const { cambiar, nombres, pagina } = iniciarFiltros();
+    cambiar(0, '  pOrTaL  ');
+    expect(nombres()).toEqual(['Portal Norte', 'Catálogo']);
+    cambiar(1, 'pendiente');
+    cambiar(2, 'alta');
+    expect(nombres()).toEqual(['Portal Norte']);
+    cambiar(2, 'baja');
+    expect(pagina.textContent).toContain('No hay proyectos que coincidan con los filtros');
+  });
+
+  it('incluye los límites de fecha, informa un rango invertido y limpia los filtros', () => {
+    const { cambiar, nombres, pagina, fixture } = iniciarFiltros();
+    cambiar(3, '2027-01-20');
+    expect(nombres()).toEqual(['Catálogo', 'Inventario']);
+    cambiar(3, '');
+    cambiar(4, '2027-01-20');
+    expect(nombres()).toEqual(['Portal Norte', 'Catálogo']);
+    cambiar(3, '2027-01-20');
+    expect(nombres()).toEqual(['Catálogo']);
+    cambiar(3, '2027-01-21');
+    expect(pagina.querySelector('#error-fechas')?.textContent).toContain('Desde debe ser anterior o igual a Hasta');
+    pagina.querySelector<HTMLButtonElement>('.filtros-proyectos button')!.click();
+    fixture.detectChanges();
+    expect(pagina.querySelector('#error-fechas')).toBeNull();
+    expect(nombres()).toEqual(['Portal Norte', 'Catálogo', 'Inventario']);
+  });
+
+  it('actualiza el listado sin quitar el filtro al cambiar un estado', () => {
+    const { cambiar, nombres, pagina, fixture } = iniciarFiltros();
+    cambiar(1, 'pendiente');
+    expect(nombres()).toEqual(['Portal Norte', 'Inventario']);
+    pagina.querySelector<HTMLButtonElement>('article .acciones-proyecto button:last-of-type')!.click();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne({ method: 'PATCH', url: '/api/proyectos/1/estado/' })
+      .flush({ ...proyectosParaFiltrar[0], estado: 'en_progreso' });
+    fixture.detectChanges();
+    expect(nombres()).toEqual(['Inventario']);
+    expect(pagina.querySelector<HTMLSelectElement>('.filtros-proyectos select')?.value).toBe('pendiente');
+    http.verify();
+  });
 });

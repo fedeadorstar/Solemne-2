@@ -97,6 +97,18 @@ button {
 .acciones { align-self: end; }
 button[type="button"] { background: transparent; color: #63dfcc; }
 article button { align-self: center; margin: 0; }
+.filtros-proyectos {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  background: #191d27;
+  border: 1px solid #303645;
+  border-radius: 16px;
+}
+.filtros-proyectos fieldset {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  margin: 0;
+}
+.filtros-proyectos small { grid-column: 1 / -1; margin: 0; }
 .acciones-proyecto { display: grid; gap: .5rem; max-width: 15rem; }
 @media (max-width: 780px) {
   .acciones-proyecto { max-width: none; }

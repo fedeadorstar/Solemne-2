@@ -1,8 +1,10 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { Proyecto, ProyectosService } from './proyectos.service';
+
+const filtrosIniciales = { busqueda: '', estado: '', prioridad: '', desde: '', hasta: '' };
 
 @Component({
   selector: 'app-root',
@@ -25,6 +27,25 @@ export class App {
   readonly errorGuardar = signal(false);
   readonly proyectos = signal<Proyecto[] | null>(null);
   readonly error = signal(false);
+  readonly filtros = signal(filtrosIniciales);
+  readonly rangoInvalido = computed(() => {
+    const { desde, hasta } = this.filtros();
+    return Boolean(desde && hasta && desde > hasta);
+  });
+  readonly proyectosFiltrados = computed(() => {
+    const { busqueda, estado, prioridad, desde, hasta } = this.filtros();
+    const consulta = busqueda.trim().toLowerCase();
+    const aplicarFechas = !this.rangoInvalido();
+
+    return (this.proyectos() ?? []).filter((proyecto) =>
+      (!consulta || proyecto.nombre.toLowerCase().includes(consulta)
+        || proyecto.descripcion.toLowerCase().includes(consulta))
+      && (!estado || proyecto.estado === estado)
+      && (!prioridad || proyecto.prioridad === prioridad)
+      && (!aplicarFechas || ((!desde || proyecto.fecha_entrega >= desde)
+        && (!hasta || proyecto.fecha_entrega <= hasta))),
+    );
+  });
   readonly estadosGuardando = signal<ReadonlySet<number>>(new Set());
   readonly erroresEstado = signal<Partial<Record<number, string>>>({});
   readonly accionesEstado = {
@@ -43,6 +64,14 @@ export class App {
       next: (datos) => this.proyectos.set(datos),
       error: () => this.error.set(true),
     });
+  }
+
+  actualizarFiltro(campo: keyof typeof filtrosIniciales, valor: string) {
+    this.filtros.update((filtros) => ({ ...filtros, [campo]: valor }));
+  }
+
+  limpiarFiltros() {
+    this.filtros.set(filtrosIniciales);
   }
 
   cambiarEstado(proyecto: Proyecto) {
