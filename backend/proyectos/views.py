@@ -4,12 +4,15 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.generics import ListCreateAPIView, UpdateAPIView
 
-from .models import Proyecto
-from .serializers import ProyectoEdicionSerializer, ProyectoEstadoSerializer, ProyectoSerializer
+from .models import Entregable, Proyecto
+from .serializers import (
+    EntregableSerializer, EntregableEstadoSerializer, ProyectoEdicionSerializer,
+    ProyectoEstadoSerializer, ProyectoSerializer,
+)
 
 
 class ProyectoListCreateView(ListCreateAPIView):
-    queryset = Proyecto.objects.order_by("id")
+    queryset = Proyecto.objects.prefetch_related("entregables").order_by("id")
     serializer_class = ProyectoSerializer
 
 
@@ -41,3 +44,25 @@ class ProyectoEstadoView(APIView):
 
         proyecto.refresh_from_db()
         return Response(ProyectoSerializer(proyecto).data)
+
+
+class EntregablesView(APIView):
+    def get(self, request, pk):
+        proyecto = get_object_or_404(Proyecto, pk=pk)
+        return Response(EntregableSerializer(proyecto.entregables.order_by("id"), many=True).data)
+
+    def post(self, request, pk):
+        proyecto = get_object_or_404(Proyecto, pk=pk)
+        serializer = EntregableSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(proyecto=proyecto)
+        return Response({**serializer.data, "avance_entregables": proyecto.avance_entregables()}, status=201)
+
+
+class EntregableEstadoView(APIView):
+    def patch(self, request, pk, entregable_id):
+        item = get_object_or_404(Entregable, proyecto_id=pk, pk=entregable_id)
+        serializer = EntregableEstadoSerializer(item, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response({**serializer.data, "avance_entregables": item.proyecto.avance_entregables()})

@@ -20,3 +20,19 @@ class Proyecto(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    def avance_entregables(self):
+        items = list(self.entregables.all())
+        if not items:
+            return 0
+        completados = sum(item.completado for item in items)
+        return int(completados * 100 / len(items) + 0.5)
+
+
+class Entregable(models.Model):
+    proyecto = models.ForeignKey(Proyecto, related_name="entregables", on_delete=models.CASCADE)
+    nombre = models.CharField(max_length=200)
+    completado = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.nombre

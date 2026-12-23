@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { finalize } from 'rxjs';
 import { Proyecto, ProyectosService } from './proyectos.service';
 import { ResumenProyectos } from './resumen-proyectos';
+import { Entregables, EntregablesProyecto } from './entregables';
 
 const filtrosIniciales = { busqueda: '', estado: '', prioridad: '', desde: '', hasta: '' };
 
@@ -16,7 +17,7 @@ function diaCalendario(anio: number, mes: number, dia: number) {
 
 @Component({
   selector: 'app-root',
-  imports: [DatePipe, ReactiveFormsModule, ResumenProyectos],
+  imports: [DatePipe, ReactiveFormsModule, ResumenProyectos, Entregables],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -34,6 +35,7 @@ export class App {
   readonly guardando = signal(false);
   readonly errorGuardar = signal(false);
   readonly proyectos = signal<Proyecto[] | null>(null);
+  protected readonly listas = new Map<number, EntregablesProyecto>();
   readonly error = signal(false);
   readonly filtros = signal(filtrosIniciales);
   readonly rangoInvalido = computed(() => {
@@ -69,9 +71,18 @@ export class App {
 
   constructor() {
     this.servicio.listar().subscribe({
-      next: (datos) => this.proyectos.set(datos),
+      next: (datos) => {
+        datos.forEach(p => this.prepararEntregables(p.id));
+        this.proyectos.set(datos);
+      },
       error: () => this.error.set(true),
     });
+  }
+
+  private prepararEntregables(id: number) {
+    this.listas.set(id, new EntregablesProyecto(id, this.servicio, avance_entregables => {
+      this.proyectos.update(lista => lista?.map(p => p.id === id ? { ...p, avance_entregables } : p) ?? null);
+    }));
   }
 
   actualizarFiltro(campo: keyof typeof filtrosIniciales, valor: string) {
@@ -149,9 +160,13 @@ export class App {
       finalize(() => this.guardando.set(false)),
     ).subscribe({
       next: (proyecto) => {
+        if (id === null) this.prepararEntregables(proyecto.id);
         this.proyectos.update(lista => id === null
           ? [...(lista ?? []), proyecto]
-          : lista!.map(actual => actual.id === id ? { ...proyecto, estado: actual.estado } : actual));
+          : lista!.map(actual => actual.id === id
+            ? { ...actual, nombre: proyecto.nombre, descripcion: proyecto.descripcion,
+                prioridad: proyecto.prioridad, fecha_entrega: proyecto.fecha_entrega }
+            : actual));
         this.nuevoProyecto();
       },
       error: ({ error }) => {

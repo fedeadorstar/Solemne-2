@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Proyecto
+from .models import Entregable, Proyecto
 
 
 class FechaEntregaField(serializers.DateField):
@@ -16,7 +16,21 @@ class ProyectoSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Proyecto
-        fields = ("id", "nombre", "descripcion", "estado", "prioridad", "fecha_entrega")
+        fields = ("id", "nombre", "descripcion", "estado", "prioridad", "fecha_entrega", "avance_entregables")
+
+
+class EntregableSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Entregable
+        fields = ("id", "nombre", "completado")
+        read_only_fields = ("completado",)
+
+
+class EntregableEstadoSerializer(EntregableSerializer):
+    completado = serializers.BooleanField(required=True)
+
+    class Meta(EntregableSerializer.Meta):
+        read_only_fields = ("nombre",)
 
 
 class ProyectoEdicionSerializer(ProyectoSerializer):

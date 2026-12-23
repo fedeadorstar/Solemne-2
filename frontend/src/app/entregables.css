@@ -1,0 +1,24 @@
+:host {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-top: 1px solid #303645;
+  padding-top: 1rem;
+}
+summary, button, label { cursor: pointer; }
+summary { font-weight: 600; }
+strong { float: right; color: #63dfcc; }
+label, form { display: flex; align-items: center; gap: .6rem; margin-top: .8rem; }
+form { flex-wrap: wrap; }
+input[type=checkbox] { accent-color: #63dfcc; }
+input:not([type]), button {
+  border: 1px solid #424b60;
+  border-radius: 8px;
+  padding: .6rem;
+  font: inherit;
+  background: #101219;
+  color: inherit;
+}
+input:not([type]) { min-width: 0; flex: 1 1 12rem; }
+button { color: #63dfcc; }
+p { color: #afb8cb; }
+[role=alert] { color: #ffa79f; }

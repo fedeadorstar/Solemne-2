@@ -68,7 +68,43 @@ describe('Proyectos', () => {
   const datosEdicion = {
     nombre: 'Web', descripcion: 'Inicio', prioridad: 'alta', fecha_entrega: '2027-01-15',
   } as const;
-  const proyecto = { ...datosEdicion, id: 4, estado: 'en_progreso' };
+  const proyecto = { ...datosEdicion, id: 4, estado: 'en_progreso', avance_entregables: 0 };
+
+  it('carga al desplegar y actualiza el avance solo con la respuesta del servidor', () => {
+    const { fixture, request } = iniciar();
+    const http = TestBed.inject(HttpTestingController);
+    const url = '/api/proyectos/4/entregables/';
+    request.flush([proyecto]);
+    fixture.detectChanges();
+    http.expectNone(url);
+    const panel: HTMLDetailsElement = fixture.nativeElement.querySelector('details');
+    panel.open = true;
+    panel.dispatchEvent(new Event('toggle'));
+    http.expectOne(url).flush([]);
+    fixture.detectChanges();
+    const item = { id: 8, nombre: 'Manual', completado: false };
+    panel.querySelector('input')!.value = ' Manual ';
+    panel.querySelector('button')!.click();
+    const alta = http.expectOne({ method: 'POST', url });
+    expect(alta.request.body).toEqual({ nombre: 'Manual' });
+    alta.flush({ ...item, avance_entregables: 0 });
+    fixture.detectChanges();
+    const casilla = panel.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    for (const completado of [true, false]) {
+      casilla.click();
+      fixture.detectChanges();
+      expect(casilla.checked).toBe(!completado);
+      const cambio = http.expectOne({ method: 'PATCH', url: url + '8/' });
+      expect(cambio.request.body).toEqual({ completado });
+      const avance = completado ? 100 : 0;
+      cambio.flush({ ...item, completado, avance_entregables: avance });
+      fixture.detectChanges();
+      expect(casilla.checked).toBe(completado);
+      expect(panel.querySelector('strong')!.textContent).toBe(avance + ' %');
+      verificarResumen(fixture.nativeElement, [1, 0, 1, 0], 0);
+    }
+    http.verify();
+  });
 
   function verificarResumen(pagina: HTMLElement, cifras: number[], avance: number) {
     const resumen = pagina.querySelector('app-resumen-proyectos')!;

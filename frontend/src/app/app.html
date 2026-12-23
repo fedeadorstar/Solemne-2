@@ -130,6 +130,7 @@
             <small role="alert">{{ mensaje }}</small>
           }
         </div>
+        <app-entregables [grupo]="listas.get(proyecto.id)!" [avance]="proyecto.avance_entregables" />
       </article>
     } @empty {
       @if (lista.length) {

@@ -4,6 +4,39 @@ from rest_framework.test import APITestCase
 from .models import Proyecto
 
 
+class EntregableAPITests(APITestCase):
+    def test_avance_y_pertenencia(self):
+        datos = {"nombre": "Web", "fecha_entrega": "2027-02-01"}
+        proyecto = Proyecto.objects.create(**datos)
+        otro = Proyecto.objects.create(**datos)
+        url = reverse("entregables", args=[proyecto.pk])
+        self.assertEqual(proyecto.avance_entregables(), 0)
+        self.assertEqual(self.client.post(url, {"nombre": "  "}).status_code, 400)
+        ids = []
+        for nombre in ("Diseño", "Código", "Manual"):
+            alta = self.client.post(url, {"nombre": nombre, "completado": True}, format="json")
+            self.assertEqual(alta.status_code, 201)
+            self.assertFalse(alta.data["completado"])
+            ids.append(alta.data["id"])
+
+        ajeno = reverse("entregable", args=[otro.pk, ids[0]])
+        self.assertEqual(self.client.patch(ajeno, {"completado": True}, format="json").status_code, 404)
+        self.assertFalse(self.client.get(url).data[0]["completado"])
+        self.assertEqual(self.client.get(reverse("entregables", args=[otro.pk])).data, [])
+        for indice, valor, avance in [(0, True, 33), (1, True, 67), (2, True, 100), (0, False, 67)]:
+            ruta = reverse("entregable", args=[proyecto.pk, ids[indice]])
+            cambio = self.client.patch(ruta, {"completado": valor}, format="json")
+            self.assertEqual(cambio.data["avance_entregables"], avance)
+            with self.assertNumQueries(2):
+                lista = self.client.get(reverse("proyectos")).json()
+            self.assertEqual([p["avance_entregables"] for p in lista], [avance, 0])
+            self.assertEqual(lista[0]["estado"], "pendiente")
+        self.assertEqual([e["completado"] for e in self.client.get(url).json()], [False, True, True])
+        edicion = self.client.patch(reverse("editar-proyecto", args=[proyecto.pk]),
+                                    {"nombre": "Nuevo", "avance_entregables": 99}, format="json")
+        self.assertEqual(edicion.data["avance_entregables"], 67)
+
+
 class ProyectoAPITests(APITestCase):
     def test_crear_y_listar(self):
         url = reverse("proyectos")
@@ -16,7 +49,7 @@ class ProyectoAPITests(APITestCase):
         }
         respuesta = self.client.post(url, datos, format="json")
         self.assertEqual(respuesta.status_code, 201)
-        esperado = {"id": Proyecto.objects.get().pk, **datos}
+        esperado = {"id": Proyecto.objects.get().pk, **datos, "avance_entregables": 0}
         self.assertEqual(respuesta.json(), esperado)
 
         listado = self.client.get(url)
@@ -64,7 +97,7 @@ class ProyectoAPITests(APITestCase):
         respuesta = self.client.patch(url, {
             **cambios, "estado": "completado", "id": 999,
         }, format="json")
-        esperado = {**cambios, "id": proyecto.pk, "estado": "en_progreso"}
+        esperado = {**cambios, "id": proyecto.pk, "estado": "en_progreso", "avance_entregables": 0}
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(respuesta.json(), esperado)
         self.assertEqual(self.client.get(reverse("proyectos")).json(), [esperado])
@@ -98,7 +131,7 @@ class ProyectoEstadoAPITests(APITestCase):
             with self.subTest(estado=estado):
                 respuesta = self.client.patch(self.url, {"estado": estado}, format="json")
                 self.assertEqual(respuesta.status_code, 200)
-                esperado = {"id": self.proyecto.pk, "estado": estado, **self.datos}
+                esperado = {"id": self.proyecto.pk, "estado": estado, **self.datos, "avance_entregables": 0}
                 self.assertEqual(respuesta.json(), esperado)
                 self.assertEqual(self.client.get(reverse("proyectos")).json(), [esperado])
 

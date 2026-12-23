@@ -1,0 +1,28 @@
+@let grupoActual = grupo();
+<details #panel (toggle)="panel.open && grupoActual.cargar()">
+  <summary>Entregables <strong>{{ avance() }} %</strong></summary>
+  @if (grupoActual.lista(); as lista) {
+    @for (item of lista; track item.id) {
+      <label>
+        <input type="checkbox" [checked]="item.completado" [disabled]="grupoActual.ocupado()"
+          (click)="$event.preventDefault(); grupoActual.cambiar(item)" />
+        {{ item.nombre }}
+      </label>
+    } @empty {
+      <p>Sin entregables.</p>
+    }
+    <form (submit)="$event.preventDefault(); grupoActual.agregar(nombre)">
+      <input #nombre required maxlength="200" pattern=".*\S.*" placeholder="Nuevo entregable"
+        aria-label="Nombre del entregable" [disabled]="grupoActual.ocupado()" />
+      <button [disabled]="grupoActual.ocupado()">Agregar</button>
+    </form>
+  } @else if (grupoActual.ocupado()) {
+    <p>Cargando entregables…</p>
+  }
+  @if (grupoActual.error()) {
+    <p role="alert">No se pudo realizar la operación. Inténtalo de nuevo.</p>
+    @if (!grupoActual.lista()) {
+      <button type="button" (click)="grupoActual.cargar()">Reintentar</button>
+    }
+  }
+</details>
